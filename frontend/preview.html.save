@@ -1,0 +1,309 @@
+<html lang="es">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoRiesgo Chaira - Incendios de Cobertura Vegetal</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+    <section id="loginScreen" class="login-screen">
+        <form id="loginForm" class="login-card">
+            <p class="eyebrow">Acceso por roles</p>
+            <h1>GeoRiesgo Chaira</h1>
+            <p class="subtitle">Plataforma para consultar, registrar y administrar reportes de incendios de cobertura vegetal.</p>
+
+            <label for="loginCorreo">Correo</label>
+            <input id="loginCorreo" name="correo" type="email" required value="usuario.demo@riesgo.local">
+
+            <label for="loginClave">Contrasena</label>
+            <input id="loginClave" name="clave" type="password" required value="usuario123">
+
+            <button type="submit">Ingresar</button>
+
+            <div class="demo-users">
+                <strong>Usuarios de prueba</strong>
+                <span>Usuario: usuario.demo@riesgo.local / usuario123</span>
+                <span>Administrador: admin.demo@riesgo.local / admin123</span>
+            </div>
+        </form>
+    </section>
+
+    <main id="appLayout" class="layout hidden">
+        <aside class="panel">
+            <header class="brand">
+                <p class="eyebrow">Cartagena del Chaira | Caqueta</p>
+                <h1>GeoRiesgo Chaira</h1>
+                <p class="subtitle">Plataforma de apoyo a decisiones para la gestion del riesgo por incendios de cobertura vegetal.</p>
+                <div class="userbar">
+                    <span id="usuarioActual">Sin sesion</span>
+                    <button id="btnCerrarSesion" type="button">Salir</button>
+                </div>
+            </header>
+
+            <section class="cards">
+                <div class="metric">
+                    <span>Total reportes</span>
+                    <strong id="totalReportes">--</strong>
+                </div>
+                <div class="metric">
+                    <span>Estado API</span>
+                    <strong id="estadoApi">--</strong>
+                </div>
+                <div class="metric danger">
+                    <span>Riesgo alto / critico</span>
+                    <strong id="riesgoPrioritario">--</strong>
+                </div>
+                <div class="metric">
+                    <span>Personas expuestas</span>
+                    <strong id="personasExpuestas">--</strong>
+                </div>
+            </section>
+
+            <section class="insight">
+                <h2>Lectura rapida</h2>
+                <p id="lecturaRiesgo">Esperando datos de la API.</p>
+            </section>
+
+            <section class="context">
+                <h2>Variables de gestion del riesgo</h2>
+                <p class="hint">Capas de amenaza, exposicion, vulnerabilidad, accesibilidad y respuesta institucional.</p>
+                <div id="contextoResumen" class="context-list">
+                    <span id="capasContextoEstado">Cargando capas base del proyecto.</span>
+                </div>
+            </section>
+
+            <section class="turf-panel">
+                <h2>Analisis Turf.js</h2>
+                <div id="turfResumen" class="context-list">
+                    <span>Esperando reportes y capas de contexto.</span>
+                </div>
+            </section>
+
+            <section class="decision-panel">
+                <h2>Calculos para toma de decisiones</h2>
+                <p class="hint">El sistema debe cruzar reportes con amenaza, exposicion y vulnerabilidad para priorizar la respuesta.</p>
+                <div id="calculosRiesgo" class="context-list">
+                    <span>Amenaza: focos, sequedad, temperatura, viento y cobertura combustible.</span>
+                    <span>Exposicion: poblacion, viviendas, cultivos, equipamientos y vias.</span>
+                    <span>Vulnerabilidad: accesibilidad, pendiente, distancia a respuesta y ruralidad.</span>
+                </div>
+            </section>
+
+            <section class="filters">
+                <h2>Filtros</h2>
+                <label for="tipoFiltro">Tipo de evento</label>
+                <select id="tipoFiltro">
+                    <option value="">Todos</option>
+                    <option value="humo">Humo</option>
+                    <option value="quema">Quema</option>
+                    <option value="incendio_activo">Incendio activo</option>
+                    <option value="area_quemada">Area quemada</option>
+                    <option value="foco_calor">Foco de calor</option>
+                    <option value="reporte_preventivo">Reporte preventivo</option>
+                </select>
+
+                <label for="severidadFiltro">Severidad</label>
+                <select id="severidadFiltro">
+                    <option value="">Todas</option>
+                    <option value="baja">Baja</option>
+                    <option value="media">Media</option>
+                    <option value="alta">Alta</option>
+                    <option value="critica">Critica</option>
+                </select>
+
+                <button id="btnAplicar">Aplicar filtros</button>
+            </section>
+
+            <section class="capture">
+                <h2>Reporte ciudadano de incendio</h2>
+                <p class="hint">Mecanismos: formulario alfanumerico, coordenadas manuales y captura espacial con clic en el mapa.</p>
+                <form id="formReporte" class="form-grid">
+                    <label for="tituloReporte">Titulo del reporte</label>
+                    <input id="tituloReporte" name="titulo" required placeholder="Ej. Humo visible cerca de zona boscosa">
+
+                    <label for="tipoReporte">Tipo de evento</label>
+                    <select id="tipoReporte" name="tipo_riesgo" required>
+                        <option value="humo">Humo</option>
+                        <option value="quema">Quema</option>
+                        <option value="incendio_activo">Incendio activo</option>
+                        <option value="area_quemada">Area quemada</option>
+                        <option value="foco_calor">Foco de calor observado</option>
+                        <option value="reporte_preventivo">Reporte preventivo</option>
+                    </select>
+
+                    <label for="severidadReporte">Severidad percibida</label>
+                    <select id="severidadReporte" name="severidad" required>
+                        <option value="media">Media</option>
+                        <option value="alta">Alta</option>
+                        <option value="critica">Critica</option>
+                        <option value="baja">Baja</option>
+                    </select>
+
+                    <label for="fechaEvento">Fecha aproximada del evento</label>
+                    <input id="fechaEvento" name="fecha_evento" type="datetime-local">
+
+                    <label for="veredaSector">Vereda o sector</label>
+                    <input id="veredaSector" name="vereda_sector" placeholder="Ej. Vereda / centro poblado / sector">
+
+                    <div class="two-cols">
+                        <label>Latitud
+                            <input id="latReporte" name="latitud" type="number" step="0.000001" required value="1.335">
+                        </label>
+                        <label>Longitud
+                            <input id="lonReporte" name="longitud" type="number" step="0.000001" required value="-74.846">
+                        </label>
+                    </div>
+
+                    <div class="two-cols">
+                        <label>Personas expuestas
+                            <input id="personasReporte" name="personas_expuestas" type="number" min="0" value="0">
+                        </label>
+                        <label>Distancia a agua (m)
+                            <input id="aguaReporte" name="distancia_agua_m" type="number" min="0" step="0.1">
+                        </label>
+                    </div>
+
+                    <div class="two-cols">
+                        <label>Medio de vida afectado
+                            <select id="medioVidaReporte" name="medio_vida_afectado">
+                                <option value="ninguno">Ninguno / no sabe</option>
+                                <option value="cultivos">Cultivos</option>
+                                <option value="ganaderia">Ganaderia</option>
+                                <option value="viviendas">Viviendas</option>
+                                <option value="movilidad">Movilidad</option>
+                                <option value="ecosistema">Bosque / ecosistema</option>
+                            </select>
+                        </label>
+                        <label>Infraestructura cercana
+                            <select id="infraestructuraReporte" name="infraestructura_cercana">
+                                <option value="ninguna">Ninguna / no sabe</option>
+                                <option value="via">Via</option>
+                                <option value="escuela">Escuela</option>
+                                <option value="puesto_salud">Puesto de salud</option>
+                                <option value="centro_poblado">Centro poblado</option>
+                                <option value="fuente_hidrica">Fuente hidrica</option>
+                            </select>
+                        </label>
+                    </div>
+
+                    <div class="two-cols">
+                        <label>Precipitacion ultimos 7 dias (mm)
+                            <input id="lluviaReporte" name="precipitacion_mm" type="number" min="0" step="0.1">
+                        </label>
+                        <label>Focos de calor 5 km
+                            <input id="focosReporte" name="cantidad_focos_5km" type="number" min="0">
+                        </label>
+                    </div>
+
+                    <div class="two-cols">
+                        <label>Indice de riesgo calculado
+                            <input id="indiceRiesgoReporte" name="indice_riesgo" type="number" min="0" max="100" step="0.1" readonly placeholder="Automatico">
+                        </label>
+                        <label>Prioridad institucional
+                            <input id="prioridadReporte" name="prioridad" readonly placeholder="Automatico">
+                        </label>
+                    </div>
+
+                    <label for="descripcionReporte">Descripcion</label>
+                    <textarea id="descripcionReporte" name="descripcion" rows="3" placeholder="Describe humo, quema, direccion del fuego, afectaciones o posible propagacion"></textarea>
+
+                    <button type="button" id="btnCapturarMapa">Capturar punto en mapa</button>
+                    <button type="submit">Registrar reporte</button>
+                </form>
+            </section>
+
+            
+<section id="adminPanel" class="admin">
+<h2>Centro de Gestión Administrativa</h2>
+<p class="hint">Validación, seguimiento, análisis territorial, exportación de información y apoyo a la toma de decisiones.</p>
+<label for="adminReporte">Reporte seleccionado</label>
+<select id="adminReporte"></select>
+<div class="two-cols">
+<label>Estado
+<select id="adminEstado">
+<option value="registrado">Registrado</option>
+<option value="en_revision">En revisión</option>
+<option value="validado">Validado</option>
+<option value="descartado">Descartado</option>
+<option value="cerrado">Cerrado</option>
+</select>
+</label>
+<label>Severidad
+<select id="adminSeveridad">
+<option value="baja">Baja</option>
+<option value="media">Media</option>
+<option value="alta">Alta</option>
+<option value="critica">Crítica</option>
+</select>
+</label>
+<label>Nivel de confianza</label>
+
+<select id="adminConfianza">
+    <option value="alta">Alta</option>
+    <option value="media" selected>Media</option>
+    <option value="baja">Baja</option>
+</select>
+</div>
+<button id="btnActualizarReporte">Actualizar reporte</button>
+<button id="btnEliminarReporte" class="danger-button">Eliminar reporte</button>
+<hr>
+<h3>Productos para toma de decisiones</h3>
+<button id="btnDescargarCSV" class="admin-export">📊 Descargar reportes CSV</button>
+<button id="btnInformeEjecutivo" class="admin-export">📄 Generar informe ejecutivo</button>
+<button id="btnPlanAtencion" class="admin-export"> 🚒 Generar plan de atención</button>
+<button id="btnExportarGeoJSON" class="admin-export">🌎 Exportar reportes GeoJSON</button>
+<div class="admin-validacion">
+    <h3>Validación institucional</h3>
+    <div id="resumenValidacion" class="context-list">
+        <span>Cargando validación administrativa...</span>
+    </div>
+</div>
+</section>
+
+
+            <section class="severity-panel">
+                <h2>Semaforo de riesgo</h2>
+                <div id="resumenSeveridad" class="severity-list"></div>
+            </section>
+
+            <section class="priorities">
+                <h2>Priorizacion para toma de decisiones</h2>
+                <div id="prioridades" class="priority-list"></div>
+            </section>
+
+            <section>
+                <h2>Reportes de incendios</h2>
+                <div id="listaReportes" class="report-list"></div>
+            </section>
+
+            <section id="adminIndicadores">
+                <h2>Indicadores para gestion del riesgo</h2>
+                <div id="usuariosActivos" class="admin-list"></div>
+                <div id="tendenciaCategoria" class="chart-list"></div>
+            </section>
+        </aside>
+
+        <section class="map-shell">
+            <div id="map"></div>
+            <div class="map-title">
+                <strong>Visor geoespacial de incendios de cobertura vegetal</strong>
+                <span>Amenaza, exposicion, vulnerabilidad y priorizacion territorial</span>
+            </div>
+            <div id="leyendaHorizontal">
+				<span><i class="verde"></i> Bajo</span>
+				<span><i class="amarillo"></i> Medio</span>
+				<span><i class="naranja"></i> Alto</span>
+				<span><i class="rojo"></i> Crítico</span>
+			</div>
+        </section>
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
+    <script src="js/app.js?v=georiesgo-incendios-1"></script>
+</body>
+
+</html>
